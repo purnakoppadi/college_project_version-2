@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Import Students — Student Tracking System</title>
+  <meta name="description" content="Bulk import student data for EAPCET counselling." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="navbar__inner">
+      <div class="nav-left">
+        <div class="queue-header">
+          <div class="queue-title">Import Students</div>
+          <div class="queue-subtitle">Upload CSV data into Google Sheets</div>
+          <div class="queue-meta">
+            <span class="queue-count" id="student-count">Waiting for CSV upload</span>
+            <span class="queue-dot">&middot;</span>
+            <span class="navbar-datetime" id="navbar-datetime">—</span>
+          </div>
+        </div>
+        <div class="nav-links">
+          <a href="index.html" class="nav-link">Workflow Queue</a>
+          <a href="analytics.html" class="nav-link">Analytics</a>
+          <a href="import.html" class="nav-link nav-link--active">Import Students</a>
+        </div>
+      </div>
+
+      <div class="queue-controls queue-controls--compact">
+        <button id="theme-toggle" class="theme-toggle" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <section class="import-section">
+      <div class="import-card">
+        <div class="import-card__header">
+          <div>
+            <h2 class="section-title">CSV Student Import</h2>
+            <p class="import-card__subtitle">Accepted format: <strong>Rank, Name, Branch</strong></p>
+          </div>
+        </div>
+
+        <div class="import-dropzone" id="csv-dropzone">
+          <input type="file" id="csv-file" accept=".csv" />
+          <div class="import-dropzone__icon">⬆️</div>
+          <div class="import-dropzone__title">Drop CSV here</div>
+          <div class="import-dropzone__subtitle">or click to browse (Rank, Name, Branch)</div>
+        </div>
+
+        <div class="import-summary" id="csv-summary">
+          <div class="import-summary__item">
+            <span>Total Rows</span>
+            <strong id="summary-total">0</strong>
+          </div>
+          <div class="import-summary__item">
+            <span>Valid Rows</span>
+            <strong id="summary-valid">0</strong>
+          </div>
+          <div class="import-summary__item">
+            <span>Duplicates</span>
+            <strong id="summary-duplicate">0</strong>
+          </div>
+          <div class="import-summary__item">
+            <span>Invalid Rows</span>
+            <strong id="summary-invalid">0</strong>
+          </div>
+        </div>
+
+        <div class="import-actions">
+          <button class="btn btn--primary" id="import-button" disabled>Import to Google Sheets</button>
+          <span class="import-actions__note">Duplicate ranks are skipped automatically.</span>
+        </div>
+
+        <div class="import-result" id="import-result" aria-live="polite"></div>
+      </div>
+
+      <div class="import-card">
+        <div class="import-card__header">
+          <h2 class="section-title">Preview</h2>
+          <span class="import-card__subtitle">Showing up to 20 rows</span>
+        </div>
+        <div class="table-wrapper">
+          <table class="preview-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Name</th>
+                <th>Branch</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="csv-preview-body">
+              <tr>
+                <td colspan="4">
+                  <div class="empty-state">
+                    <div class="empty-state__icon">📄</div>
+                    <div class="empty-state__text">Upload a CSV file to preview records.</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Built for EAPCET Counselling Process</span>
+      <span class="footer__separator">&middot;</span>
+      <span>Student Tracking System</span>
+    </footer>
+  </main>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="api.js"></script>
+  <script src="theme.js"></script>
+  <script src="import.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workflow Queue — Student Tracking System</title>
+  <meta name="description" content="Live counselling workflow queue for EAPCET admissions." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="navbar__inner">
+      <div class="nav-left">
+        <div class="queue-header">
+          <div class="queue-title">Workflow Queue</div>
+          <div class="queue-subtitle">Live counselling operations dashboard</div>
+          <div class="queue-meta">
+            <span class="queue-count" id="student-count">0 student records shown</span>
+            <span class="queue-dot">&middot;</span>
+            <span class="navbar-datetime" id="navbar-datetime">—</span>
+          </div>
+        </div>
+        <div class="nav-links">
+          <a href="index.html" class="nav-link nav-link--active">Workflow Queue</a>
+          <a href="analytics.html" class="nav-link">Analytics</a>
+          <a href="import.html" class="nav-link">Import Students</a>
+        </div>
+      </div>
+
+      <div class="queue-controls">
+        <div class="search-wrapper">
+          <svg class="search-wrapper__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="M21 21l-4.3-4.3"/>
+          </svg>
+          <input type="text" id="search-input" class="search-wrapper__input" placeholder="Search by name, rank, branch, or phone..." autocomplete="off" />
+        </div>
+
+        <div class="select-wrapper">
+          <select id="branch-select" class="branch-select" aria-label="Branch filter">
+            <option value="all">All Branches</option>
+            <option value="CSE">CSE</option>
+            <option value="AIML">AIML</option>
+            <option value="CIC">CIC</option>
+          </select>
+          <span class="select-caret">▾</span>
+        </div>
+
+        <button id="theme-toggle" class="theme-toggle" title="Toggle theme">🌙</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <section class="table-section" id="table-section">
+      <div class="table-header">
+        <div class="table-header__left">
+          <h2 class="table-header__title">Status Filters</h2>
+        </div>
+
+        <div class="filter-group" id="filter-group">
+          <button class="filter-btn filter-btn--active" id="filter-all" data-filter="all"><span class="filter-btn__dot"></span> All</button>
+          <button class="filter-btn" id="filter-pending" data-filter="Pending"><span class="filter-btn__dot filter-btn__dot--pending"></span> Pending</button>
+          <button class="filter-btn" id="filter-in-progress" data-filter="In Progress"><span class="filter-btn__dot filter-btn__dot--progress"></span> In Progress</button>
+          <button class="filter-btn" id="filter-completed" data-filter="Completed"><span class="filter-btn__dot filter-btn__dot--completed"></span> Completed</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="student-table" id="student-table">
+          <thead>
+            <tr>
+              <th>NAME</th>
+              <th>BRANCH</th>
+              <th>REPORTED</th>
+              <th>PHONE</th>
+              <th>SCAN</th>
+              <th>FINAL</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="student-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Built for EAPCET Counselling Process</span>
+      <span class="footer__separator">&middot;</span>
+      <span>Student Tracking System</span>
+    </footer>
+  </main>
+
+  <div class="modal" id="phone-modal">
+    <div class="modal__content">
+      <div class="modal__header">
+        <h2>Collect Phone Numbers</h2>
+        <button class="modal__close" onclick="closePhoneModal()">✕</button>
+      </div>
+      <div class="modal__body">
+        <p style="margin-bottom: 16px;"><strong id="modal-student-name">—</strong></p>
+        <div class="form-group">
+          <label for="student-phone-input">Student Phone</label>
+          <input type="tel" id="student-phone-input" placeholder="10-digit number" maxlength="10" />
+        </div>
+        <div class="form-group">
+          <label for="parent-phone-input">Parent Phone</label>
+          <input type="tel" id="parent-phone-input" placeholder="10-digit number" maxlength="10" />
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closePhoneModal()">Cancel</button>
+        <button class="btn btn--primary" onclick="savePhoneStep()">Save & Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="api.js"></script>
+  <script src="theme.js"></script>
+  <script src="workflow.js"></script>
+</body>
+</html>
