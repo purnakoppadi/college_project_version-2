@@ -5,6 +5,8 @@
 let students = [];
 
 const BRANCHES = ["all", "CSE", "AIML", "CIC"];
+const IST_TIMEZONE = "Asia/Kolkata";
+let visibleBranches = BRANCHES.slice(1);
 
 // ============================================
 // UTILITIES
@@ -54,6 +56,14 @@ function normalizeBranch(value) {
 
 function parseTimestamp(value) {
   if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed) {
+      const parsed = new Date(trimmed);
+      if (!isNaN(parsed.getTime())) return parsed;
+    }
+  }
   const date = new Date(value);
   if (!isNaN(date.getTime())) return date;
   const raw = String(value).trim();
@@ -72,16 +82,33 @@ function formatDateLabel(date) {
   return date.toLocaleDateString("en-IN", {
     day: "2-digit",
     month: "short",
-    year: "numeric"
+    year: "numeric",
+    timeZone: IST_TIMEZONE
   });
 }
 
+function getIstDateParts(date) {
+  const formatter = new Intl.DateTimeFormat("en-IN", {
+    timeZone: IST_TIMEZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  const parts = formatter.formatToParts(date);
+  const lookup = {};
+  parts.forEach((part) => {
+    lookup[part.type] = part.value;
+  });
+  return {
+    year: lookup.year,
+    month: lookup.month,
+    day: lookup.day
+  };
+}
+
 function getLocalDateKey(date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0")
-  ].join("-");
+  const parts = getIstDateParts(date);
+  return [parts.year, parts.month, parts.day].join("-");
 }
 
 function formatDuration(minutes) {
@@ -103,7 +130,8 @@ function updateDateTime() {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: true
+    hour12: true,
+    timeZone: IST_TIMEZONE
   });
 }
 
@@ -127,7 +155,8 @@ function updateProgressBar(total, completed) {
 function updateBranchAnalytics(list) {
   const analytics = {};
 
-  BRANCHES.slice(1).forEach((branch) => {
+  const branches = visibleBranches.length ? visibleBranches : BRANCHES.slice(1);
+  branches.forEach((branch) => {
     analytics[branch] = {
       total: 0,
       pending: 0,
@@ -165,7 +194,7 @@ function updateBranchAnalytics(list) {
     </div>
   `;
 
-  container.innerHTML = BRANCHES.slice(1)
+  container.innerHTML = branches
     .map((branch) => {
       const data = analytics[branch];
       const total = data.total;
@@ -206,7 +235,8 @@ function calculateDailyStats(list) {
   const branchToday = {};
   const completionMinutes = [];
 
-  BRANCHES.slice(1).forEach((branch) => {
+  const branches = visibleBranches.length ? visibleBranches : BRANCHES.slice(1);
+  branches.forEach((branch) => {
     branchToday[branch] = {
       arrivals: 0,
       completed: 0,
@@ -403,7 +433,8 @@ function updateBranchDailyAnalytics(stats) {
   const container = document.getElementById("branch-daily-analytics");
   if (!container) return;
 
-  container.innerHTML = BRANCHES.slice(1)
+  const branches = visibleBranches.length ? visibleBranches : BRANCHES.slice(1);
+  container.innerHTML = branches
     .map((branch) => {
       const data = stats.branchToday[branch] || {
         arrivals: 0,
@@ -540,19 +571,41 @@ function updateAnalytics(list) {
 // DATA LOADING
 // ============================================
 
-async function loadStudents() {
+async function loadStudents(options = {}) {
+  const { silent = false } = options;
   document.body.classList.add("is-loading");
-  showToast("Loading analytics...", "success");
+  if (!silent) {
+    showToast("Loading analytics...", "success");
+  }
 
   students = await fetchStudents();
 
   if (students.length === 0) {
-    showToast("No students loaded. Check your Google Apps Script URL in api.js", "error");
-  } else {
+    if (!silent) {
+      showToast("No students loaded. Check your Google Apps Script URL in api.js", "error");
+    }
+  } else if (!silent) {
     showToast(`✓ Loaded ${students.length} students`, "success");
   }
 
-  updateAnalytics(students);
+  const session = getSession ? getSession() : null;
+  let filtered = students;
+  visibleBranches = BRANCHES.slice(1);
+  if (session && session.role === "hod" && Array.isArray(session.branchAccess)) {
+    const allowed = session.branchAccess
+      .map((branch) => normalizeBranch(branch))
+      .filter((branch) => branch && branch !== "ALL");
+    const allowedSet = new Set(allowed);
+
+    if (allowedSet.size) {
+      visibleBranches = allowed;
+      filtered = students.filter((student) =>
+        allowedSet.has(normalizeBranch(student.Branch || student.branch))
+      );
+    }
+  }
+
+  updateAnalytics(filtered);
   document.body.classList.remove("is-loading");
 }
 
@@ -564,4 +617,5 @@ document.addEventListener("DOMContentLoaded", () => {
   updateDateTime();
   setInterval(updateDateTime, 60000);
   loadStudents();
+  setInterval(() => loadStudents({ silent: true }), 30000);
 });

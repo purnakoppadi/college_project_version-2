@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Student Counselling Workflow System</title>
+  <meta name="description" content="Secure login for EAPCET counselling workflow management." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  
+  <style>
+    /* =========================================
+       ROOT VARIABLES
+    ========================================= */
+    :root {
+      --bg: #f5f7fb;
+      --bg-secondary: #e9eef6;
+      --surface: #ffffff;
+      --card-bg: rgba(255, 255, 255, 0.82);
+      --card-border: rgba(15, 23, 42, 0.08);
+
+      --text: #0f172a;
+      --text-secondary: #64748b;
+
+      --navy: #1f2a44;
+      --primary: #1d4ed8;
+      --primary-soft: rgba(29, 78, 216, 0.12);
+
+      --success: #16a34a;
+      --warning: #f59e0b;
+      --progress: #2563eb;
+
+      --shadow-sm: 0 6px 14px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.14);
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+
+      --transition: 0.25s ease;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1220;
+      --bg-secondary: #0f172a;
+      --surface: #0b1220;
+      --card-bg: rgba(17, 24, 39, 0.9);
+      --card-border: rgba(148, 163, 184, 0.2);
+
+      --text: #f8fafc;
+      --text-secondary: #94a3b8;
+
+      --navy: #cbd5f5;
+      --primary: #3b82f6;
+      --primary-soft: rgba(59, 130, 246, 0.18);
+
+      --success: #22c55e;
+      --warning: #fbbf24;
+      --progress: #60a5fa;
+
+      --shadow-sm: 0 6px 16px rgba(2, 6, 23, 0.45);
+      --shadow-md: 0 16px 34px rgba(2, 6, 23, 0.55);
+      --shadow-lg: 0 26px 50px rgba(2, 6, 23, 0.6);
+    }
+
+    /* =========================================
+       GLOBAL
+    ========================================= */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Inter", sans-serif;
+      background: radial-gradient(circle at top, rgba(37, 99, 235, 0.08), transparent 50%),
+        linear-gradient(180deg, var(--bg), var(--bg-secondary));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition), color var(--transition);
+      padding: 20px;
+    }
+
+    /* =========================================
+       LOGIN CONTAINER
+    ========================================= */
+    .login-container {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .login-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      padding: 40px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(16px);
+    }
+
+    .login-header {
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .login-header__logo {
+      font-size: 32px;
+      margin-bottom: 16px;
+    }
+
+    .login-header__title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .login-header__subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* =========================================
+       FORM
+    ========================================= */
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group__label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .form-group__input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.5);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color var(--transition), background var(--transition);
+    }
+
+    :root[data-theme="dark"] .form-group__input {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .form-group__input:hover {
+      border-color: var(--primary);
+      background: rgba(29, 78, 216, 0.04);
+    }
+
+    .form-group__input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: rgba(29, 78, 216, 0.08);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+    }
+
+    /* =========================================
+       BUTTON
+    ========================================= */
+    .login-button {
+      width: 100%;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      color: white;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+      margin-top: 8px;
+    }
+
+    .login-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(29, 78, 216, 0.3);
+    }
+
+    .login-button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .login-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .login-button.loading {
+      position: relative;
+      color: transparent;
+    }
+
+    .login-button.loading::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      top: 50%;
+      left: 50%;
+      margin-left: -8px;
+      margin-top: -8px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================
+       ERROR MESSAGE
+    ========================================= */
+    .login-error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #dc2626;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .login-error--visible {
+      display: block;
+    }
+
+    :root[data-theme="dark"] .login-error {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
+    /* =========================================
+       THEME TOGGLE
+    ========================================= */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--card-border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .theme-toggle:hover {
+      transform: scale(1.1);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* =========================================
+       RESPONSIVE
+    ========================================= */
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 32px 20px;
+      }
+
+      .login-header__title {
+        font-size: 20px;
+      }
+
+      .form-group__input {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button id="theme-toggle" class="theme-toggle" title="Toggle theme">🌙</button>
+
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-header__logo">🎓</div>
+        <h1 class="login-header__title">Student Counselling</h1>
+        <p class="login-header__subtitle">Workflow Management System</p>
+      </div>
+
+      <div class="login-error" id="login-error"></div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-group__label" for="email">Email</label>
+          <input 
+            type="email" 
+            id="email" 
+            class="form-group__input" 
+            placeholder="your@college.edu"
+            required 
+            autocomplete="email"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-group__label" for="password">Password</label>
+          <input 
+            type="password" 
+            id="password" 
+            class="form-group__input" 
+            placeholder="••••••••"
+            required 
+            autocomplete="current-password"
+          />
+        </div>
+
+        <button type="submit" class="login-button" id="login-button">
+          Login to Dashboard
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-secondary);">
+        For demo, use: admin@college.edu / admin123
+      </div>
+    </div>
+  </div>
+
+  <script src="theme.js"></script>
+  <script src="api.js"></script>
+  <script>
+    async function handleLogin(event) {
+      event.preventDefault();
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const errorDiv = document.getElementById("login-error");
+      const button = document.getElementById("login-button");
+
+      errorDiv.classList.remove("login-error--visible");
+
+      button.disabled = true;
+      button.classList.add("loading");
+
+      try {
+        const result = await loginUser(email, password);
+
+        if (result.success) {
+          // Store session data
+          localStorage.setItem("sts-session", JSON.stringify({
+            email: result.email,
+            role: result.role,
+            name: result.name,
+            branchAccess: result.branchAccess || [],
+            timestamp: Date.now()
+          }));
+
+          // Redirect based on role
+          if (result.role === "admin") {
+            window.location.href = "admin.html";
+          } else if (result.role === "hod") {
+            window.location.href = "analytics.html";
+          } else {
+            window.location.href = "index.html";
+          }
+        } else {
+          errorDiv.textContent = result.error || "Login failed. Please check your credentials.";
+          errorDiv.classList.add("login-error--visible");
+        }
+      } catch (error) {
+        console.error("Login error:", error);
+        errorDiv.textContent = "Network error. Please try again.";
+        errorDiv.classList.add("login-error--visible");
+      } finally {
+        button.disabled = false;
+        button.classList.remove("loading");
+      }
+    }
+
+    // Redirect if already logged in
+    window.addEventListener("DOMContentLoaded", () => {
+      const session = JSON.parse(localStorage.getItem("sts-session") || "null");
+      if (session && session.role) {
+        if (session.role === "admin") {
+          window.location.href = "admin.html";
+        } else if (session.role === "hod") {
+          window.location.href = "analytics.html";
+        } else {
+          window.location.href = "index.html";
+        }
+      }
+    });
+  </script>
+</body>
+</html>

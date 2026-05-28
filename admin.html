@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Student Tracking System</title>
+  <meta name="description" content="Admin controls and user management for EAPCET counselling workflow." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="navbar__inner">
+      <div class="nav-left">
+        <div class="queue-header">
+          <div class="queue-title">Admin Dashboard</div>
+          <div class="queue-subtitle">System configuration & user management</div>
+          <div class="queue-meta">
+            <span class="queue-count">Admin Panel</span>
+            <span class="queue-dot">&middot;</span>
+            <span class="navbar-datetime" id="navbar-datetime">—</span>
+          </div>
+        </div>
+        <div class="nav-links">
+          <a href="index.html" class="nav-link">Workflow Queue</a>
+          <a href="analytics.html" class="nav-link">Analytics</a>
+          <a href="import.html" class="nav-link">Import Students</a>
+          <a href="admin.html" class="nav-link nav-link--active">Admin</a>
+        </div>
+      </div>
+
+      <div class="queue-controls queue-controls--compact">
+        <button id="theme-toggle" class="theme-toggle" title="Toggle theme">🌙</button>
+        
+        <div class="user-menu">
+          <span id="user-info" class="user-info">—</span>
+          <button id="logout-btn" class="logout-btn" title="Logout">🚪</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main-content">
+    <section class="admin-section">
+      <div class="admin-card">
+        <div class="admin-card__header">
+          <h2 class="section-title">User Management</h2>
+          <p class="admin-card__subtitle">Manage system users and access levels</p>
+        </div>
+
+        <div class="admin-controls">
+          <button class="btn btn--primary" id="add-user-btn" onclick="openAddUserModal()">
+            + Add New User
+          </button>
+          <button class="btn btn--secondary" id="refresh-users-btn" onclick="loadUsers()">
+            Refresh Users
+          </button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>NAME</th>
+                <th>EMAIL</th>
+                <th>ROLE</th>
+                <th>BRANCH ACCESS</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <div class="empty-state__icon">👤</div>
+                    <div class="empty-state__text">Loading users...</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-card__header">
+          <h2 class="section-title">System Configuration</h2>
+          <p class="admin-card__subtitle">Configure system settings and parameters</p>
+        </div>
+
+        <div class="config-grid">
+          <div class="config-item">
+            <h3 class="config-item__title">Available Branches</h3>
+            <p class="config-item__description">Branches available in the system</p>
+            <div class="config-item__value">
+              <code>CSE, AIML, CIC</code>
+            </div>
+          </div>
+
+          <div class="config-item">
+            <h3 class="config-item__title">Workflow Steps</h3>
+            <p class="config-item__description">Standard workflow process steps</p>
+            <div class="config-item__value">
+              <code>Mark Arrived → Phone Collection → Scanning → Final Verification</code>
+            </div>
+          </div>
+
+          <div class="config-item">
+            <h3 class="config-item__title">System Timezone</h3>
+            <p class="config-item__description">All timestamps in Asia/Kolkata (IST)</p>
+            <div class="config-item__value">
+              <code>Asia/Kolkata UTC+5:30</code>
+            </div>
+          </div>
+
+          <div class="config-item">
+            <h3 class="config-item__title">Data Export</h3>
+            <p class="config-item__description">Export all student workflow data</p>
+            <button class="btn btn--secondary" onclick="exportData()" style="width: 100%;">
+              Export to CSV
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-card__header">
+          <h2 class="section-title">System Statistics</h2>
+          <p class="admin-card__subtitle">Overview of system usage and performance</p>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-item__label">Total Users</span>
+            <span class="stat-item__value" id="stat-users">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-item__label">Active Users</span>
+            <span class="stat-item__value" id="stat-active">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-item__label">Admin Users</span>
+            <span class="stat-item__value" id="stat-admins">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-item__label">Last Updated</span>
+            <span class="stat-item__value" id="stat-updated">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Built for EAPCET Counselling Process</span>
+      <span class="footer__separator">&middot;</span>
+      <span>Student Tracking System</span>
+    </footer>
+  </main>
+
+  <!-- Add User Modal -->
+  <div class="modal" id="add-user-modal">
+    <div class="modal__content">
+      <div class="modal__header">
+        <h2>Add New User</h2>
+        <button class="modal__close" onclick="closeAddUserModal()">✕</button>
+      </div>
+      <div class="modal__body">
+        <div class="form-group">
+          <label class="form-group__label" for="new-user-name">Full Name</label>
+          <input type="text" id="new-user-name" class="form-group__input" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label class="form-group__label" for="new-user-email">Email</label>
+          <input type="email" id="new-user-email" class="form-group__input" placeholder="user@college.edu" />
+        </div>
+        <div class="form-group">
+          <label class="form-group__label" for="new-user-password">Password</label>
+          <input type="password" id="new-user-password" class="form-group__input" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label class="form-group__label" for="new-user-role">Role</label>
+          <select id="new-user-role" class="form-group__input">
+            <option value="volunteer">Volunteer</option>
+            <option value="hod">HOD</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-group__label" for="new-user-branches">Branch Access (comma-separated)</label>
+          <input type="text" id="new-user-branches" class="form-group__input" placeholder="CSE,AIML" />
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" onclick="closeAddUserModal()">Cancel</button>
+        <button class="btn btn--primary" onclick="saveNewUser()">Create User</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="access-control.js"></script>
+  <script>requireRole("admin");</script>
+  <script src="api.js"></script>
+  <script src="theme.js"></script>
+  <script>
+    // ============================================
+    // ADMIN FUNCTIONS
+    // ============================================
+
+    let allUsers = [];
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      if (!container) return;
+      const toast = document.createElement("div");
+      const icon = type === "success" ? "✓" : "!";
+      const className = type === "success" ? "toast--success" : "toast--error";
+      toast.className = `toast ${className}`;
+      toast.innerHTML = `<span class="toast__icon">${icon}</span> ${message}`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = "toast-out 0.3s ease forwards";
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function openAddUserModal() {
+      const modal = document.getElementById("add-user-modal");
+      modal.classList.add("modal--active");
+      document.getElementById("new-user-name").focus();
+    }
+
+    function closeAddUserModal() {
+      const modal = document.getElementById("add-user-modal");
+      modal.classList.remove("modal--active");
+      document.getElementById("new-user-name").value = "";
+      document.getElementById("new-user-email").value = "";
+      document.getElementById("new-user-password").value = "";
+      document.getElementById("new-user-role").value = "volunteer";
+      document.getElementById("new-user-branches").value = "";
+    }
+
+    async function saveNewUser() {
+      const name = document.getElementById("new-user-name").value.trim();
+      const email = document.getElementById("new-user-email").value.trim();
+      const password = document.getElementById("new-user-password").value;
+      const role = document.getElementById("new-user-role").value;
+      const branches = document.getElementById("new-user-branches").value.trim();
+
+      if (!name || !email || !password) {
+        showToast("Please fill in all required fields", "error");
+        return;
+      }
+
+      // Show loading state
+      const createBtn = document.querySelector('#add-user-modal .btn--primary');
+      if (createBtn) {
+        createBtn.disabled = true;
+        createBtn.textContent = "Creating...";
+      }
+
+      try {
+        const result = await createUser({
+          name,
+          email,
+          password,
+          role,
+          branchAccess: branches || "All"
+        });
+
+        if (result.success) {
+          showToast("User created successfully", "success");
+          closeAddUserModal();
+          loadUsers();
+        } else {
+          showToast(result.error || "Unable to create user", "error");
+        }
+      } catch (error) {
+        console.error("saveNewUser error:", error);
+        showToast("Unexpected error creating user", "error");
+      }
+
+      // Reset button
+      if (createBtn) {
+        createBtn.disabled = false;
+        createBtn.textContent = "Create User";
+      }
+    }
+
+    async function loadUsers() {
+      const refreshBtn = document.getElementById("refresh-users-btn");
+      if (refreshBtn) {
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Loading...";
+      }
+
+      try {
+        const result = await fetchUsers();
+        if (!result || !result.success) {
+          showToast((result && result.error) || "Unable to load users", "error");
+          return;
+        }
+
+        const users = result.users || [];
+        const tbody = document.getElementById("users-tbody");
+        if (!tbody) return;
+
+        if (users.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6">
+                <div class="empty-state">
+                  <div class="empty-state__icon">👤</div>
+                  <div class="empty-state__text">No users found</div>
+                </div>
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = users.map((user) => {
+            const active = String(user.Active || "").toLowerCase() === "yes";
+            const statusClass = active ? "status-pill status-pill--success" : "status-pill status-pill--error";
+            const statusText = active ? "Active" : "Inactive";
+            const toggleText = active ? "Deactivate" : "Activate";
+
+            return `
+              <tr>
+                <td>${user.Name || "—"}</td>
+                <td>${user.Email || "—"}</td>
+                <td>${(user.Role || "volunteer").toUpperCase()}</td>
+                <td>${user.BranchAccess || "All"}</td>
+                <td><span class="${statusClass}">${statusText}</span></td>
+                <td>
+                  <button class="btn btn--sm btn--secondary" onclick="toggleUserStatus('${user.Email}', ${!active})">
+                    ${toggleText}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        updateUserStats(users);
+      } catch (error) {
+        console.error("loadUsers error:", error);
+        showToast("Error loading users", "error");
+      }
+
+      // Reset button
+      if (refreshBtn) {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "Refresh Users";
+      }
+    }
+
+    async function toggleUserStatus(email, active) {
+      try {
+        const result = await toggleUser(email, active);
+        if (result.success) {
+          showToast("User status updated", "success");
+          loadUsers();
+        } else {
+          showToast(result.error || "Unable to update user", "error");
+        }
+      } catch (error) {
+        console.error("toggleUserStatus error:", error);
+        showToast("Unexpected error updating user", "error");
+      }
+    }
+
+    function updateUserStats(users) {
+      const total = users.length;
+      const activeCount = users.filter((user) => String(user.Active || "").toLowerCase() === "yes").length;
+      const adminCount = users.filter((user) => String(user.Role || "").toLowerCase() === "admin").length;
+
+      const statUsers = document.getElementById("stat-users");
+      const statActive = document.getElementById("stat-active");
+      const statAdmins = document.getElementById("stat-admins");
+      const statUpdated = document.getElementById("stat-updated");
+
+      if (statUsers) statUsers.textContent = total;
+      if (statActive) statActive.textContent = activeCount;
+      if (statAdmins) statAdmins.textContent = adminCount;
+
+      if (statUpdated) {
+        const now = new Date();
+        statUpdated.textContent = now.toLocaleString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+          timeZone: "Asia/Kolkata"
+        });
+      }
+    }
+
+    async function exportData() {
+      try {
+        const result = await fetchStudents();
+        if (!Array.isArray(result) || result.length === 0) {
+          showToast("No student data to export", "error");
+          return;
+        }
+
+        const headers = [
+          "Rank", "Name", "Branch", "Reported", "ReportedTime",
+          "StudentPhone", "ParentPhone", "PhoneStep", "PhoneStepTime",
+          "ScanningStep", "ScanningStepTime", "FinalVerification", "FinalVerificationTime", "Status"
+        ];
+        const rows = result.map((student) => headers.map((header) => student[header] || ""));
+        const csvContent = [headers, ...rows].map((row) =>
+          row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(",")
+        ).join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "student_workflow_export.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast("Export completed", "success");
+      } catch (error) {
+        console.error("exportData error:", error);
+        showToast("Error exporting data", "error");
+      }
+    }
+
+    function updateDateTime() {
+      const el = document.getElementById("navbar-datetime");
+      if (!el) return;
+      const now = new Date();
+      el.textContent = now.toLocaleString('en-IN', {
+        weekday: 'short',
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: "Asia/Kolkata"
+      });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadUsers();
+      updateDateTime();
+      setInterval(updateDateTime, 60000);
+
+      // Close modal when clicking outside
+      const modal = document.getElementById("add-user-modal");
+      if (modal) {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closeAddUserModal();
+        });
+      }
+    });
+  </script>
+</body>
+</html>

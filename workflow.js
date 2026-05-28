@@ -9,6 +9,7 @@ let selectedBranch = "all";
 let isLoading = false;
 
 const BRANCHES = ["all", "CSE", "AIML", "CIC"];
+const IST_TIMEZONE = "Asia/Kolkata";
 
 // ============================================
 // UTILITIES
@@ -78,6 +79,13 @@ function formatPhone(phone) {
 
 function parseTimestamp(value) {
   if (!value) return null;
+  if (value instanceof Date) return value;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const parsed = new Date(trimmed);
+    if (!isNaN(parsed.getTime())) return parsed;
+  }
   const date = new Date(value);
   if (!isNaN(date.getTime())) return date;
   const raw = String(value).trim();
@@ -93,16 +101,28 @@ function parseTimestamp(value) {
 }
 
 function formatDateTime(value) {
+  if (!value) return "—";
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed) {
+      const formattedPattern = /^\d{1,2}\s+[A-Za-z]{3},\s*\d{1,2}:\d{2}\s*(am|pm)$/i;
+      if (formattedPattern.test(trimmed)) {
+        return trimmed.replace(/\bAM\b|\bPM\b/g, (match) => match.toLowerCase());
+      }
+    }
+  }
   const date = parseTimestamp(value);
   if (!date) return "—";
   const datePart = date.toLocaleDateString("en-IN", {
     day: "2-digit",
-    month: "short"
+    month: "short",
+    timeZone: IST_TIMEZONE
   });
   const timePart = date.toLocaleTimeString("en-IN", {
     hour: "2-digit",
     minute: "2-digit",
-    hour12: true
+    hour12: true,
+    timeZone: IST_TIMEZONE
   }).toLowerCase();
   return `${datePart}, ${timePart}`;
 }
@@ -117,7 +137,8 @@ function updateDateTime() {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: true
+    hour12: true,
+    timeZone: IST_TIMEZONE
   });
 }
 
@@ -194,8 +215,10 @@ function filterStudents(list = students) {
     const name = normalizeString(student.Name || student.name);
     const rank = normalizeString(student.Rank || student.rank);
     const branch = normalizeString(student.Branch || student.branch);
+    const studentPhone = normalizeString(student.StudentPhone || student.studentPhone);
+    const parentPhone = normalizeString(student.ParentPhone || student.parentPhone);
 
-    return [name, rank, branch].some((value) =>
+    return [name, rank, branch, studentPhone, parentPhone].some((value) =>
       value.includes(query)
     );
   });
@@ -337,102 +360,126 @@ function setActionButtonLoading(rank, action, isLoading) {
 }
 
 async function markArrived(rank) {
-  const student = students.find(s => (s.Rank || s.rank) == rank);
-  if (!student) return;
+  try {
+    const student = students.find(s => (s.Rank || s.rank) == rank);
+    if (!student) return;
 
-  const reported = isStepComplete(student.Reported || student.reported);
-  if (reported) return;
+    const reported = isStepComplete(student.Reported || student.reported);
+    if (reported) return;
 
-  setActionButtonLoading(rank, "report", true);
-  const result = await updateWorkflowStep(rank, "reported", true);
-  if (result.success) {
-    student.Reported = true;
-    student.Status = getStatus(student);
-    showToast(`✓ ${student.Name || student.name} marked as arrived`);
-    updateDashboard();
-    setTimeout(() => {
-      loadStudents();
-    }, 1000);
-  } else {
+    setActionButtonLoading(rank, "report", true);
+    const result = await updateWorkflowStep(rank, "reported", true);
+    if (result.success) {
+      student.Reported = true;
+      student.Status = getStatus(student);
+      showToast(`✓ ${student.Name || student.name} marked as arrived`);
+      updateDashboard();
+      setTimeout(() => {
+        loadStudents({ silent: true });
+      }, 1500);
+    } else {
+      setActionButtonLoading(rank, "report", false);
+      showToast(result.error || "Failed to update student.", "error");
+    }
+  } catch (error) {
+    console.error("markArrived error:", error);
     setActionButtonLoading(rank, "report", false);
-    showToast(result.error || "Failed to update student.", "error");
+    showToast("Unexpected error. Please try again.", "error");
   }
 }
 
 async function completePhoneStep(rank, studentPhone, parentPhone) {
-  const student = students.find(s => (s.Rank || s.rank) == rank);
-  if (!student) return;
+  try {
+    const student = students.find(s => (s.Rank || s.rank) == rank);
+    if (!student) return;
 
-  const phoneStep = isStepComplete(student.PhoneStep || student.phoneStep);
-  if (phoneStep) return;
+    const phoneStep = isStepComplete(student.PhoneStep || student.phoneStep);
+    if (phoneStep) return;
 
-  if (!studentPhone || !parentPhone) {
-    openPhoneModal(rank);
-    return;
-  }
+    if (!studentPhone || !parentPhone) {
+      openPhoneModal(rank);
+      return;
+    }
 
-  setActionButtonLoading(rank, "phone", true);
-  const result = await updateWorkflowStep(rank, "phoneStep", true, studentPhone, parentPhone);
-  if (result.success) {
-    student.PhoneStep = true;
-    student.StudentPhone = studentPhone;
-    student.ParentPhone = parentPhone;
-    student.Status = getStatus(student);
-    closePhoneModal();
-    showToast(`✓ Phone numbers saved for ${student.Name || student.name}`);
-    updateDashboard();
-    setTimeout(() => {
-      loadStudents();
-    }, 1000);
-  } else {
+    setActionButtonLoading(rank, "phone", true);
+    const result = await updateWorkflowStep(rank, "phoneStep", true, studentPhone, parentPhone);
+    if (result.success) {
+      student.PhoneStep = true;
+      student.StudentPhone = studentPhone;
+      student.ParentPhone = parentPhone;
+      student.Status = getStatus(student);
+      closePhoneModal();
+      showToast(`✓ Phone numbers saved for ${student.Name || student.name}`);
+      updateDashboard();
+      setTimeout(() => {
+        loadStudents({ silent: true });
+      }, 1500);
+    } else {
+      setActionButtonLoading(rank, "phone", false);
+      showToast(result.error || "Failed to update student.", "error");
+    }
+  } catch (error) {
+    console.error("completePhoneStep error:", error);
     setActionButtonLoading(rank, "phone", false);
-    showToast(result.error || "Failed to update student.", "error");
+    showToast("Unexpected error. Please try again.", "error");
   }
 }
 
 async function completeScan(rank) {
-  const student = students.find(s => (s.Rank || s.rank) == rank);
-  if (!student) return;
+  try {
+    const student = students.find(s => (s.Rank || s.rank) == rank);
+    if (!student) return;
 
-  const scanningStep = isStepComplete(student.ScanningStep || student.scanningStep);
-  if (scanningStep) return;
+    const scanningStep = isStepComplete(student.ScanningStep || student.scanningStep);
+    if (scanningStep) return;
 
-  setActionButtonLoading(rank, "scan", true);
-  const result = await updateWorkflowStep(rank, "scanningStep", true);
-  if (result.success) {
-    student.ScanningStep = true;
-    student.Status = getStatus(student);
-    showToast(`✓ Scanning completed for ${student.Name || student.name}`);
-    updateDashboard();
-    setTimeout(() => {
-      loadStudents();
-    }, 1000);
-  } else {
+    setActionButtonLoading(rank, "scan", true);
+    const result = await updateWorkflowStep(rank, "scanningStep", true);
+    if (result.success) {
+      student.ScanningStep = true;
+      student.Status = getStatus(student);
+      showToast(`✓ Scanning completed for ${student.Name || student.name}`);
+      updateDashboard();
+      setTimeout(() => {
+        loadStudents({ silent: true });
+      }, 1500);
+    } else {
+      setActionButtonLoading(rank, "scan", false);
+      showToast(result.error || "Failed to update student.", "error");
+    }
+  } catch (error) {
+    console.error("completeScan error:", error);
     setActionButtonLoading(rank, "scan", false);
-    showToast(result.error || "Failed to update student.", "error");
+    showToast("Unexpected error. Please try again.", "error");
   }
 }
 
 async function completeFinal(rank) {
-  const student = students.find(s => (s.Rank || s.rank) == rank);
-  if (!student) return;
+  try {
+    const student = students.find(s => (s.Rank || s.rank) == rank);
+    if (!student) return;
 
-  const finalVerification = isStepComplete(student.FinalVerification || student.finalVerification);
-  if (finalVerification) return;
+    const finalVerification = isStepComplete(student.FinalVerification || student.finalVerification);
+    if (finalVerification) return;
 
-  setActionButtonLoading(rank, "verify", true);
-  const result = await updateWorkflowStep(rank, "finalVerification", true);
-  if (result.success) {
-    student.FinalVerification = true;
-    student.Status = getStatus(student);
-    showToast(`✓ Final verification completed for ${student.Name || student.name}`);
-    updateDashboard();
-    setTimeout(() => {
-      loadStudents();
-    }, 1000);
-  } else {
+    setActionButtonLoading(rank, "verify", true);
+    const result = await updateWorkflowStep(rank, "finalVerification", true);
+    if (result.success) {
+      student.FinalVerification = true;
+      student.Status = getStatus(student);
+      showToast(`✓ Final verification completed for ${student.Name || student.name}`);
+      updateDashboard();
+      setTimeout(() => {
+        loadStudents({ silent: true });
+      }, 1500);
+    } else {
+      setActionButtonLoading(rank, "verify", false);
+      showToast(result.error || "Failed to update student.", "error");
+    }
+  } catch (error) {
+    console.error("completeFinal error:", error);
     setActionButtonLoading(rank, "verify", false);
-    showToast(result.error || "Failed to update student.", "error");
+    showToast("Unexpected error. Please try again.", "error");
   }
 }
 
@@ -538,16 +585,21 @@ function setupBranchSelect() {
 // DATA LOADING
 // ============================================
 
-async function loadStudents() {
+async function loadStudents(options = {}) {
+  const { silent = false } = options;
   isLoading = true;
   document.body.classList.add("is-loading");
-  showToast("Loading students...", "success");
+  if (!silent) {
+    showToast("Loading students...", "success");
+  }
 
   students = await fetchStudents();
 
   if (students.length === 0) {
-    showToast("No students loaded. Check your Google Apps Script URL in api.js", "error");
-  } else {
+    if (!silent) {
+      showToast("No students loaded. Check your Google Apps Script URL in api.js", "error");
+    }
+  } else if (!silent) {
     showToast(`✓ Loaded ${students.length} students`, "success");
   }
 
@@ -567,6 +619,11 @@ document.addEventListener("DOMContentLoaded", () => {
   updateDateTime();
   setInterval(updateDateTime, 60000);
   loadStudents();
+  setInterval(() => {
+    if (!isLoading) {
+      loadStudents({ silent: true });
+    }
+  }, 30000);
 
   const refreshFlag = localStorage.getItem("sts-refresh-workflow");
   if (refreshFlag) {

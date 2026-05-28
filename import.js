@@ -6,6 +6,7 @@ let parsedRows = [];
 let validRows = [];
 let duplicateRows = [];
 let invalidRows = [];
+const IST_TIMEZONE = "Asia/Kolkata";
 
 // ============================================
 // UTILITIES
@@ -125,7 +126,8 @@ function updateDateTime() {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: true
+    hour12: true,
+    timeZone: IST_TIMEZONE
   });
 }
 
@@ -136,7 +138,7 @@ function updateDateTime() {
 function mapCsvRows(rows) {
   if (rows.length === 0) return [];
 
-  const header = rows[0].map((value) => value.toLowerCase());
+  const header = rows[0].map((value) => String(value || "").toLowerCase());
   const hasHeader = header.includes("rank") && header.includes("name") && header.includes("branch");
 
   const startIndex = hasHeader ? 1 : 0;
@@ -164,7 +166,20 @@ async function processCsvData(text) {
     return;
   }
 
-  const mappedRows = mapCsvRows(parseCSV(text));
+  let rows = [];
+  if (window.Papa && typeof window.Papa.parse === "function") {
+    const result = Papa.parse(text, {
+      skipEmptyLines: true
+    });
+    rows = result.data || [];
+    if (result.errors && result.errors.length) {
+      console.warn("PapaParse errors:", result.errors);
+    }
+  } else {
+    rows = parseCSV(text);
+  }
+
+  const mappedRows = mapCsvRows(rows);
   
   if (mappedRows.length === 0) {
     showToast("No valid data found in CSV. Expected: Rank,Name,Branch", "error");
@@ -282,8 +297,7 @@ async function handleImport() {
     return;
   }
 
-  // In no-cors mode we cannot read Apps Script JSON response reliably,
-  // so we show a professional summary using our validated preview counts.
+  // Client-side counts as fallback
   const totalCsv = parsedRows.length;
   const insertedCsv = validRows.length;
   const duplicatesCsv = duplicateRows.length;
@@ -298,32 +312,38 @@ async function handleImport() {
     importButton.classList.add("btn--loading");
   }
 
-  const result = await importStudents(validRows);
+  try {
+    const result = await importStudents(validRows);
 
-  if (result.success) {
-    renderImportResult({
-      total: totalCsv,
-      inserted: insertedCsv,
-      duplicates: duplicatesCsv
-    });
+    if (result.success) {
+      // Use actual server counts if available, otherwise client-side counts
+      renderImportResult({
+        total: result.total || totalCsv,
+        inserted: result.inserted != null ? result.inserted : insertedCsv,
+        duplicates: result.duplicates != null ? result.duplicates : duplicatesCsv
+      });
 
-    showToast("Import completed successfully.", "success");
+      showToast(`Import completed: ${result.inserted != null ? result.inserted : insertedCsv} students added.`, "success");
 
-    // Signal workflow queue to refresh
-    localStorage.setItem("sts-refresh-workflow", "1");
+      // Signal workflow queue to refresh
+      localStorage.setItem("sts-refresh-workflow", "1");
 
-    // Clear state
-    validRows = [];
-    parsedRows = [];
-    duplicateRows = [];
-    invalidRows = [];
+      // Clear state
+      validRows = [];
+      parsedRows = [];
+      duplicateRows = [];
+      invalidRows = [];
 
-    // Reset form
-    if (fileInput) fileInput.value = "";
-    updateSummary();
-    renderPreview();
-  } else {
-    showToast(result.error || "Import failed.", "error");
+      // Reset form
+      if (fileInput) fileInput.value = "";
+      updateSummary();
+      renderPreview();
+    } else {
+      showToast(result.error || "Import failed.", "error");
+    }
+  } catch (error) {
+    console.error("Import error:", error);
+    showToast("Unexpected error during import. Please try again.", "error");
   }
 
   // Re-enable button

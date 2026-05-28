@@ -28,11 +28,17 @@
           <a href="index.html" class="nav-link">Workflow Queue</a>
           <a href="analytics.html" class="nav-link nav-link--active">Analytics</a>
           <a href="import.html" class="nav-link">Import Students</a>
+          <a href="admin.html" class="nav-link" id="admin-link" style="display: none;">Admin</a>
         </div>
       </div>
 
       <div class="queue-controls queue-controls--compact">
         <button id="theme-toggle" class="theme-toggle" title="Toggle theme">🌙</button>
+        
+        <div class="user-menu">
+          <span id="user-info" class="user-info">—</span>
+          <button id="logout-btn" class="logout-btn" title="Logout">🚪</button>
+        </div>
       </div>
     </div>
   </nav>
@@ -116,6 +122,13 @@
 
   <div class="toast-container" id="toast-container"></div>
 
+  <script src="access-control.js"></script>
+  <script>
+    const session = requireRole(["admin", "hod"]);
+    if (session && session.role === "admin") {
+      document.getElementById("admin-link").style.display = "inline-block";
+    }
+  </script>
   <script src="api.js"></script>
   <script src="theme.js"></script>
   <script src="analytics.js"></script>
